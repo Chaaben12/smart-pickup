@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>أمانة — الاستلام الآمن</title>
+  <style>
+    :root {
+      --bg: #f2f5f1;
+      --card: #ffffff;
+      --text: #17211e;
+      --muted: #5b6a65;
+      --primary: #0f6b5c;
+      --primary-dark: #0a5246;
+      --gold-bg: #fff4cc;
+      --gold-line: #e0be58;
+      --gold-text: #6b4e00;
+      --danger: #b42318;
+      --success: #067647;
+      --info: #243b53;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+    .page {
+      width: 100%;
+      max-width: 640px;
+      margin: 20px auto;
+      padding: 20px 16px;
+    }
+    .hero {
+      text-align: center;
+      padding: 10px 0 18px;
+    }
+    .hero h1 {
+      color: var(--primary-dark);
+      margin-bottom: 8px;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.1em;
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    select, input[type="radio"] + span {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid var(--muted);
+      border-radius: 4px;
+      background: var(--card);
+    }
+    .button {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 1.1em;
+      cursor: pointer;
+    }
+    .button:hover {
+      background: var(--primary-dark);
+    }
+    .message {
+      margin-top: 10px;
+      padding: 8px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .success { background: var(--success); color: white; }
+    .error { background: var(--danger); color: white; }
+    .info { background: var(--info); color: white; }
+    .countdown {
+      font-weight: bold;
+      color: var(--primary-dark);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="hero">
+      <h1>أمانة — الاستلام الآمن</h1>
+      <p>استخدم الرمز لتسليم طفل إلى الصف</p>
+    </div>
+
+    <div class="form-group">
+      <label for="classSelect">الصف</label>
+      <select id="classSelect">
+        <!-- Options will be filled by JavaScript -->
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>نوع الطلب</label>
+      <div id="purposeOptions">
+        <!-- Radio buttons will be filled by JavaScript -->
+      </div>
+    </div>
+
+    <button id="requestBtn" class="button">أرسل الرمز</button>
+
+    <div id="resultMessage" class="message" style="display:none;"></div>
+
+    <script>
+      const tokenKey = 'sp_token_v1';
+      let currentToken = null;
+
+      // Get a fresh token on page load
+      async function loadToken() {
+        const app = google.script.run.withSuccessHandler(function(tok) {
+          currentToken = tok.token;
+        }).getToken();
+        await app;
+      }
+
+      // Populate class dropdown
+      async function loadClasses() {
+        const app = google.script.run.withSuccessHandler(function(classes) {
+          const select = document.getElementById('classSelect');
+          classes.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            select.appendChild(opt);
+          });
+        }).getClasses();
+        await app;
+      }
+
+      // Populate purpose radio buttons
+      async function loadPurpose() {
+        const app = google.script.run.withSuccessHandler(function(purposes) {
+          const container = document.getElementById('purposeOptions');
+          while (container.firstChild) container.removeChild(container.firstChild);
+          purposes.forEach(p => {
+            const div = document.createElement('div');
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'purpose';
+            radio.value = p;
+            const label = document.createElement('span');
+            label.textContent = p;
+            div.appendChild(radio);
+            div.appendChild(label);
+            container.appendChild(div);
+          });
+        }).getPurpose();
+        await app;
+      }
+
+      // Request code
+      async function requestCode() {
+        const classCode = document.getElementById('classSelect').value;
+        const purpose = document.querySelector('input[name="purpose"]:checked').value;
+        if (!classCode || !purpose) {
+          showMessage('الرجاء اختيار الصف ونوع الطلب', 'error');
+          return;
+        }
+        const app = google.script.run.withSuccessHandler(function(resp) {
+          if (resp.ok) {
+            showMessage(`الرمز: ${resp.code}<br>انتهاء الصلاحية: ${resp.expiresAt}`, 'success');
+          } else {
+            showMessage(resp.error.message, 'error');
+          }
+        }).requestCode(classCode, purpose, currentToken);
+        await app;
+      }
+
+      function showMessage(msg, type) {
+        const el = document.getElementById('resultMessage');
+        el.textContent = msg;
+        el.className = 'message ' + type;
+        el.style.display = 'block';
+        setTimeout(() => { el.style.display = 'none'; }, 8000);
+      }
+
+      // Initialize page
+      async function init() {
+        await loadToken();
+        await loadClasses();
+        await loadPurpose();
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+      document.getElementById('requestBtn').addEventListener('click', requestCode);
+    </script>
+  </div>
+</body>
+</html>

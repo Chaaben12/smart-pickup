@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "exportedAt": "2026-12-30T08:00:00.000Z",
+  "sheets": {
+    "Pickups": [
+      ["request_id", "class_code", "purpose", "code_hmac", "status", "failed_attempts", "created_at", "expires_at", "used_at", "source"],
+      ["a1b2c3d4-e5f6-7890-abcd-ef1234567890", "2A", "arrival", "8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a", "used", 0, "2026-12-30T07:15:00.000Z", "2026-12-30T07:20:00.000Z", "2026-12-30T07:18:00.000Z", "live"],
+      ["f1e2d3c4-b5a6-9780-dcba-098765432109", "1B", "delegation", "b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2", "pending", 0, "2026-12-30T07:30:00.000Z", "2026-12-30T07:35:00.000Z", "", "live"],
+      ["paper:A01", "2A", "arrival", "", "used", 0, "2026-12-30T12:00:00.000Z", "", "2026-12-30T12:05:00.000Z", "paper"]
+    ],
+    "Audit_Log": [
+      ["utc_time", "actor_role", "action", "target", "result"],
+      ["2026-12-30T07:15:00.000Z", "guardian", "request_code", "a1b2c3d4-e5f6-7890-abcd-ef1234567890", "ok"],
+      ["2026-12-30T07:18:00.000Z", "guard", "confirm", "a1b2c3d4-e5f6-7890-abcd-ef1234567890", "ok"],
+      ["2026-12-30T07:30:00.000Z", "guardian", "request_code", "f1e2d3c4-b5a6-9780-dcba-098765432109", "ok"],
+      ["2026-12-30T07:35:00.000Z", "guard", "confirm", "f1e2d3c4-b5a6-9780-dcba-098765432109", "ok"]
+    ],
+    "Offline_Log": [
+      ["handover_ref", "date", "class_code", "purpose"],
+      ["A01", "2026-12-30", "2A", "arrival"]
+    ]
+  }
+}

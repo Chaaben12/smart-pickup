@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة الحارس — أمانة</title>
+  <style>
+    :root {
+      --bg: #f2f5f1;
+      --card: #ffffff;
+      --text: #17211e;
+      --muted: #5b6a65;
+      --primary: #0f6b5c;
+      --primary-dark: #0a5246;
+      --gold-bg: #fff4cc;
+      --gold-line: #e0be58;
+      --gold-text: #6b4e00;
+      --danger: #b42318;
+      --success: #067647;
+      --info: #243b53;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+    .page {
+      width: 100%;
+      max-width: 640px;
+      margin: 20px auto;
+      padding: 20px 16px;
+    }
+    .hero {
+      text-align: center;
+      padding: 10px 0 18px;
+    }
+    .hero h1 {
+      color: var(--primary-dark);
+      margin-bottom: 8px;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.1em;
+    }
+    .table-container {
+      margin-top: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid var(--muted);
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background: var(--primary);
+      color: white;
+    }
+    tr:hover {
+      background: var(--gold-bg);
+    }
+    .countdown {
+      font-weight: bold;
+      color: var(--primary-dark);
+      margin-top: 8px;
+    }
+    .button {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 1.1em;
+      cursor: pointer;
+    }
+    .button:hover {
+      background: var(--primary-dark);
+    }
+    .message {
+      margin-top: 10px;
+      padding: 8px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .success { background: var(--success); color: white; }
+    .error { background: var(--danger); color: white; }
+    .form-group {
+      margin-top: 20px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border: 1px solid var(--muted);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="hero">
+      <h1>لوحة الحارس — أمانة</h1>
+      <p>الرمز الفعّال للصف</p>
+    </div>
+
+    <div class="table-container">
+      <table id="pickupTable">
+        <thead>
+          <tr>
+            <th>الرمز</th>
+            <th>الصف</th>
+            <th>انتهاء الصلاحية</th>
+            <th>تأكيد</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Rows will be injected by JavaScript -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="form-group">
+      <label for="requestId">الرمز (Request ID):</label>
+      <input type="text" id="requestId" placeholder="أدخل رقم الطلب" style="width:100%;padding:8px;margin-top:4px;">
+      <label for="codeInput" style="margin-top:8px;">الرمز (6 أرقام):</label>
+      <input type="text" id="codeInput" placeholder="أدخل الرمز" style="width:100%;padding:8px;margin-top:4px;">
+      <button id="confirmBtn" class="button" style="margin-top:10px;">تأكيد التسليم</button>
+    </div>
+
+    <div id="confirmMessage" class="message" style="display:none;"></div>
+
+    <script>
+      // Helper to format ISO date for display
+      function formatDate(iso) {
+        const d = new Date(iso);
+        return d.toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+      }
+
+      // Load active pickups
+      async function loadPickups() {
+        const app = google.script.run.withSuccessHandler(function(data) {
+          const tbody = document.getElementById('pickupTable').getElementsByTagName('tbody')[0];
+          while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+          data.pickups.forEach(p => {
+            const row = tbody.insertRow();
+            row.insertCell(0).textContent = p.requestId;
+            row.insertCell(1).textContent = p.classCode;
+            row.insertCell(2).textContent = p.expiresAt;
+            // Add countdown
+            const countCell = row.insertCell(3);
+            countCell.className = 'countdown';
+            countCell.textContent = '...';
+            // Store requestId in row for later selection
+            row.dataset.requestId = p.requestId;
+          });
+        }).getGuardPickups();
+        await app;
+      }
+
+      // When a row is clicked, populate the confirm form
+      function selectRow(row) {
+        const requestId = row.dataset.requestId;
+        document.getElementById('requestId').value = requestId;
+        // Clear code input
+        document.getElementById('codeInput').value = '';
+        document.getElementById('confirmMessage').style.display = 'none';
+      }
+
+      // Confirm handover
+      async function confirmPickup() {
+        const requestId = document.getElementById('requestId').value;
+        const code = document.getElementById('codeInput').value.trim();
+        const app = google.script.run.withSuccessHandler(function(resp) {
+          if (resp.ok) {
+            document.getElementById('confirmMessage').textContent = 'تم التسليم ✓';
+            document.getElementById('confirmMessage').className = 'message success';
+          } else {
+            document.getElementById('confirmMessage').textContent = resp.error.message;
+            document.getElementById('confirmMessage').className = 'message error';
+          }
+        }).confirmPickup(requestId, code);
+        await app;
+      }
+
+      // Initialize page
+      window.addEventListener('load', function() {
+        loadPickups();
+        // Attach click handler to table rows
+        document.getElementById('pickupTable').addEventListener('click', function(e) {
+          const row = e.target.closest('tr');
+          if (row && row.dataset.requestId) {
+            selectRow(row);
+          }
+        });
+        // Attach confirm button click
+        document.getElementById('confirmBtn').addEventListener('click', confirmPickup);
+      });
+    </script>
+  </div>
+</body>
+</html>
